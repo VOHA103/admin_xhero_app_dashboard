@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Xhero Admin — Phân Tích & So Sánh Truy Cập Tính Năng</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- Chart.js CDN with multiple fallbacks -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root {
+    --blue: #2563eb;
+    --blue2: #3b82f6;
+    --blueSoft: #eff6ff;
+    --blueMuted: #93c5fd;
+    --ink: #0f172a;
+    --sub: #475569;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --bg: #f8fafc;
+    --green: #16a34a;
+    --greenBg: #f0fdf4;
+    --red: #ef4444;
+    --redBg: #fef2f2;
+    --amber: #f59e0b;
+    --amberBg: #fffbeb;
+    --purple: #8b5cf6;
+    --purpleBg: #f5f3ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--ink); }
+  .mono { font-family: 'Fira Code', monospace; }
+  .wrap { max-width: 1600px; margin: 0 auto; padding: 0 32px 60px; }
+
+  /* Top Navigation */
+  header.top {
+    position: sticky; top: 0; z-index: 50; background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+    padding: 14px 32px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand .logo {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--blue) 0%, var(--blue2) 100%);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  }
+  .brand .logo svg { width: 22px; height: 22px; color: #fff; }
+  .brand .title { font-size: 16px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+  .brand .sub { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }
+  
+  .profile { display: flex; align-items: center; gap: 12px; }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, #334155, #0f172a); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+  }
+  .profile .name { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .profile .role { font-size: 10px; color: var(--blue); font-weight: 700; background: var(--blueSoft); padding: 2px 8px; border-radius: 999px; }
+  .bell { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: #fff; display: flex; align-items: center; justify-content: center; position: relative; }
+  .bell svg { width: 17px; height: 17px; color: var(--sub); }
+  .dot { position: absolute; top: -4px; right: -4px; background: #ef4444; color: #fff; font-size: 8px; font-weight: 800; border-radius: 999px; padding: 1px 5px; border: 2px solid #fff; }
+
+  /* Page Header & Period Selector Toolbar */
+  .pagehead { padding: 26px 0 10px; display: flex; flex-direction: column; gap: 16px; }
+  .pagehead-top { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .pagehead h1 { font-size: 24px; font-weight: 800; margin: 0 0 4px; letter-spacing: -.02em; }
+  .pagehead p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  .period-bar {
+    background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 12px 18px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.02);
+  }
+  .period-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .period-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
+  
+  .seg-btn {
+    border: 1px solid var(--border); background: #f8fafc; font-size: 12px; font-weight: 700;
+    color: var(--sub); padding: 8px 16px; border-radius: 10px; cursor: pointer; font-family: inherit;
+    transition: all .2s ease; display: flex; align-items: center; gap: 6px;
+  }
+  .seg-btn:hover { background: #f1f5f9; color: var(--ink); }
+  .seg-btn.active { background: linear-gradient(135deg, var(--blue) 0%, var(--blue2) 100%); color: #fff; border-color: transparent; box-shadow: 0 4px 12px rgba(37,99,235,0.25); }
+
+  .custom-date-box {
+    display: none; align-items: center; gap: 8px; background: #eff6ff; border: 1px solid #bfdbfe;
+    padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: 600; color: var(--blue);
+  }
+  .custom-date-box.show { display: flex; }
+  .custom-date-box input[type="date"] {
+    border: 1px solid #93c5fd; background: #fff; padding: 4px 8px; border-radius: 6px;
+    font-family: inherit; font-size: 12px; font-weight: 700; color: var(--ink); outline: none;
+  }
+
+  .range-badge {
+    display: flex; align-items: center; gap: 8px; background: #f1f5f9; border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; color: var(--sub);
+  }
+  .range-badge svg { width: 15px; height: 15px; color: var(--blue); }
+
+  .btn-export {
+    display: flex; align-items: center; gap: 6px; background: #fff; color: var(--sub); border: 1px solid var(--border);
+    padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; transition: all .2s ease;
+  }
+  .btn-export:hover { background: #f8fafc; color: var(--ink); border-color: #cbd5e1; }
+  .btn-export svg { width: 14px; height: 14px; }
+
+  /* General Cards */
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 4px 20px rgba(0,0,0,.02); }
+
+  /* KPI Grid */
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-top: 10px; }
+  .kpi { padding: 18px; position: relative; overflow: hidden; }
+  .kpi .icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+  .kpi .icon svg { width: 18px; height: 18px; }
+  .kpi .label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .kpi .value { font-size: 24px; font-weight: 800; color: var(--ink); margin-top: 4px; letter-spacing: -.01em; }
+  .kpi .delta { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; margin-top: 8px; padding: 2px 8px; border-radius: 999px; }
+  .delta.up { color: var(--green); background: var(--greenBg); }
+  .delta.down { color: var(--red); background: var(--redBg); }
+  .delta svg { width: 10px; height: 10px; }
+  .kpi .prevline { font-size: 10.5px; color: var(--muted); margin-top: 6px; font-weight: 500; }
+
+  /* Section Title */
+  .stitle { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 32px 0 14px; }
+  .stitle h3 {
+    font-size: 14px; font-weight: 800; color: var(--ink); text-transform: uppercase; letter-spacing: .04em;
+    border-left: 4px solid var(--blue); padding-left: 10px; margin: 0; display: flex; align-items: center; gap: 8px;
+  }
+  .stitle .subtag { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: none; }
+
+  /* Metric Switcher & Chart Cards */
+  .chart-card { padding: 22px 24px; }
+  .chead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  .chead h4 { font-size: 14px; font-weight: 800; margin: 0; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+  .chead .tag { font-size: 11px; color: var(--muted); font-weight: 600; }
+  
+  .metric-toggle { display: flex; background: #eef2f7; border-radius: 10px; padding: 3px; gap: 2px; }
+  .metric-toggle button {
+    border: none; background: transparent; font-size: 11px; font-weight: 700; color: var(--muted);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font-family: inherit; transition: all .15s ease;
+  }
+  .metric-toggle button.active { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+
+  /* Top 10 Summary Highlight Pills */
+  .top10-highlights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid #f1f5f9; }
+  .top10-pill { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+  .top10-pill .rank { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, var(--blue), var(--blue2)); color: #fff; font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+  .top10-pill .fname { font-size: 12px; font-weight: 700; color: var(--ink); }
+  .top10-pill .fstat { font-size: 11px; color: var(--muted); }
+
+  /* Custom Bar Chart Fallback */
+  .custom-bar-list { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; }
+  .custom-bar-row { display: flex; align-items: center; gap: 12px; font-size: 12px; }
+  .custom-bar-name { width: 140px; font-weight: 700; color: var(--ink); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; flex: 0 0 140px; }
+  .custom-bar-track { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .custom-bar-single { height: 10px; border-radius: 4px; transition: width .3s ease; }
+  .custom-bar-cur { background: linear-gradient(90deg, #2563eb, #3b82f6); }
+  .custom-bar-prev { background: #cbd5e1; }
+  .custom-bar-vals { width: 110px; font-family: 'Fira Code', monospace; font-size: 11px; color: var(--muted); text-align: right; flex: 0 0 110px; }
+
+  /* Donut Section Grid */
+  .grid-donuts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .donut-box { display: flex; align-items: center; gap: 22px; padding-top: 6px; }
+  .donut-canvas-wrap { position: relative; width: 170px; height: 170px; flex: 0 0 auto; }
+  .donut-canvas-wrap .center-text {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none;
+  }
+  .donut-canvas-wrap .center-text b { font-size: 22px; color: var(--ink); line-height: 1; }
+  .donut-canvas-wrap .center-text span { font-size: 9px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-top: 4px; }
+  
+  .donut-legend-list { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 12px; padding: 6px 10px; border-radius: 8px; transition: background .15s ease; }
+  .legend-item:hover { background: #f8fafc; }
+  .legend-item .left { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--sub); }
+  .legend-item .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
+  .legend-item .right { display: flex; align-items: center; gap: 6px; }
+  .legend-item .val { font-weight: 800; color: var(--ink); }
+  .legend-item .pct { font-size: 10.5px; color: var(--muted); font-weight: 600; width: 38px; text-align: right; }
+
+  /* Downloads Grid */
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .dl-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .dl-top { display: flex; align-items: center; justify-content: space-between; }
+  .dl-store { display: flex; align-items: center; gap: 10px; }
+  .store-ic { width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .store-ic svg { width: 19px; height: 19px; color: #fff; }
+  .dl-store .name { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .dl-store .plat { font-size: 10px; color: var(--muted); }
+  .dl-num { font-size: 24px; font-weight: 800; color: var(--ink); }
+  .dl-foot { display: flex; align-items: center; justify-content: space-between; }
+  .spark { height: 34px; }
+  .bar-track { height: 8px; border-radius: 99px; background: #eef2f7; overflow: hidden; margin-top: 4px; }
+  .bar-fill { height: 100%; border-radius: 99px; }
+
+  /* Feature Data Table Toolbar */
+  .feat-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { font-size: 11.5px; font-weight: 700; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: var(--sub); cursor: pointer; transition: all .15s ease; }
+  .chip:hover { border-color: var(--blueMuted); }
+  .chip.on { background: linear-gradient(135deg, var(--blue) 0%, var(--blue2) 100%); color: #fff; border-color: transparent; box-shadow: 0 3px 8px rgba(37,99,235,0.2); }
+  
+  .search { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 8px 14px; font-size: 12px; color: var(--muted); min-width: 240px; }
+  .search svg { width: 15px; height: 15px; color: var(--muted); }
+  .search input { border: none; outline: none; font-family: inherit; font-size: 12px; background: transparent; width: 100%; color: var(--ink); }
+
+  /* Table styling */
+  .ftable { width: 100%; border-collapse: collapse; min-width: 1050px; }
+  .ftable thead th {
+    background: #f8fafc; color: var(--muted); font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em;
+    padding: 14px 14px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  .ftable thead th:first-child { padding-left: 20px; text-align: left; }
+  .ftable tbody td { padding: 13px 14px; text-align: right; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: var(--sub); white-space: nowrap; }
+  .ftable tbody td:first-child { text-align: left; padding-left: 20px; }
+  .ftable tbody tr:hover { background: #f8fafc; }
+  .ftable tbody tr:last-child td { border-bottom: none; }
+  
+  .frow-name { display: flex; align-items: center; gap: 10px; }
+  .frow-name .ic { width: 32px; height: 32px; border-radius: 99px; background: var(--blueSoft); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .frow-name .ic svg { width: 15px; height: 15px; color: var(--blue); }
+  .frow-name .lab { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .cat-tag { font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; margin-left: 6px; text-transform: uppercase; }
+  .cat-phongthuy { background: #f0fdf4; color: #16a34a; }
+  .cat-congdong { background: #eff6ff; color: #2563eb; }
+  .cat-thuongmai { background: #fffbeb; color: #d97706; }
+  .cat-tienich { background: #f5f3ff; color: #7c3aed; }
+
+  .num-strong { font-weight: 800; color: var(--ink); font-size: 13px; }
+  .num-comp { font-weight: 700; color: var(--muted); font-size: 12px; }
+  .trend { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+  .trend.up { color: var(--green); background: var(--greenBg); }
+  .trend.down { color: var(--red); background: var(--redBg); }
+  .trend.flat { color: var(--muted); background: #f1f5f9; }
+
+  .tfoot { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted); }
+  .spark-cell { width: 95px; }
+
+  /* Responsive layout adjustments */
+  @media (max-width: 1300px) {
+    .kpis { grid-template-columns: repeat(3, 1fr); }
+    .grid-donuts { grid-template-columns: 1fr; }
+    .grid3 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 850px) {
+    .wrap { padding: 0 16px 40px; }
+    header.top { padding: 12px 16px; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .top10-highlights { grid-template-columns: 1fr; }
+    .grid3 { grid-template-columns: 1fr; }
+    .period-bar { flex-direction: column; align-items: stretch; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo">
+      <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+      </svg>
+    </div>
+    <div>
+      <div class="title">Xhero Zone</div>
+      <div class="sub">Dashboard Thống Kê & Nâng Cấp Admin</div>
+    </div>
+  </div>
+  <div class="profile">
+    <div class="bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg><span class="dot">9+</span></div>
+    <div class="avatar">NT</div>
+    <div>
+      <div class="name">Nguyen Quoc Toan</div>
+      <span class="role">Quản lý Admin</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- PAGE HEAD & PERIOD SELECTOR BAR -->
+  <div class="pagehead">
+    <div class="pagehead-top">
+      <div>
+        <h1>Thống Kê Truy Cập Tính Năng & So Sánh</h1>
+        <p>Báo cáo chi tiết lượt truy cập, người dùng duy nhất & phân bổ 28 tính năng Xhero App</p>
+      </div>
+      <button class="btn-export">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+        Xuất báo cáo (CSV/Excel)
+      </button>
+    </div>
+
+    <!-- Multi-Period Comparison Controls -->
+    <div class="period-bar">
+      <div class="period-group">
+        <span class="period-label">Chế độ so sánh:</span>
+        <button class="seg-btn active" data-period="today">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Hôm nay vs Hôm qua
+        </button>
+        <button class="seg-btn" data-period="week">Tuần này vs Tuần trước</button>
+        <button class="seg-btn" data-period="month">Tháng này vs Tháng trước</button>
+        <button class="seg-btn" data-period="year">Năm này vs Năm trước</button>
+        <button class="seg-btn" data-period="custom">Ngày cụ thể</button>
+
+        <!-- Custom Datepicker Container -->
+        <div class="custom-date-box" id="customDateBox">
+          <span>Chọn ngày:</span>
+          <input type="date" id="customDatePicker" value="2026-07-22">
+        </div>
+      </div>
+
+      <div class="range-badge" id="periodRangeDisplay">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <span id="periodText">Kỳ Chọn: 22/07/2026 &nbsp;vs&nbsp; Kỳ So Sánh: 21/07/2026</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI ROW -->
+  <div class="kpis">
+    <div class="card kpi">
+      <div class="icon" style="background:#eff6ff;"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/></svg></div>
+      <div class="label">Tổng lượt truy cập</div>
+      <div class="value mono" id="kpiVisits">4,479</div>
+      <span class="delta up" id="kpiVisitsDelta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg>12.4%</span>
+      <div class="prevline" id="kpiVisitsPrev">Kỳ so sánh: 3,985 lượt</div>
+    </div>
+
+    <div class="card kpi">
+      <div class="icon" style="background:var(--greenBg);"><svg viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></div>
+      <div class="label">Người dùng duy nhất</div>
+      <div class="value mono" id="kpiUsers">3,190</div>
+      <span class="delta up" id="kpiUsersDelta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg>10.2%</span>
+      <div class="prevline" id="kpiUsersPrev">Kỳ so sánh: 2,895 user</div>
+    </div>
+
+    <div class="card kpi">
+      <div class="icon" style="background:var(--amberBg);"><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg></div>
+      <div class="label">Tính năng Top 1</div>
+      <div class="value" style="font-size:18px;font-weight:800;" id="kpiTopFeat">La Kinh</div>
+      <span class="delta up" id="kpiTopVal">812 lượt</span>
+      <div class="prevline">Chiếm 18.1% tổng truy cập</div>
+    </div>
+
+    <div class="card kpi">
+      <div class="icon" style="background:var(--purpleBg);"><svg viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg></div>
+      <div class="label">Tỷ lệ có đăng nhập</div>
+      <div class="value mono" id="kpiAuth">93.2%</div>
+      <span class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg>2.1%</span>
+      <div class="prevline" id="kpiAuthPrev">Chưa đăng nhập / Khách: 6.8%</div>
+    </div>
+
+    <div class="card kpi">
+      <div class="icon" style="background:#fdf2f8;"><svg viewBox="0 0 24 24" fill="none" stroke="#db2777" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+      <div class="label">Lượt / User trung bình</div>
+      <div class="value mono" id="kpiRatio">2.7</div>
+      <span class="delta down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m0 0l-6-6m6 6l6-6"/></svg>1.2%</span>
+      <div class="prevline">Mức độ tương tác / phiên</div>
+    </div>
+  </div>
+
+  <!-- SECTION 1: TOP 10 FEATURES GROUPED BAR CHART -->
+  <div class="stitle">
+    <h3>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.5"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      Top 10 Tính Năng Được Truy Cập Nhiều Nhất (So Sánh 2 Cột)
+    </h3>
+    <span class="subtag" id="top10Subtag">Hiển thị so sánh giữa Kỳ Chọn và Kỳ So Sánh</span>
+  </div>
+
+  <div class="card chart-card">
+    <div class="chead">
+      <div>
+        <h4 id="top10Title">So sánh Top 10 Tính năng: Kỳ Chọn vs Kỳ So Sánh</h4>
+        <span class="tag">Cột 1: Kỳ Chọn (Xanh lam) &nbsp;|&nbsp; Cột 2: Kỳ So Sánh (Xám nhạt)</span>
+      </div>
+      <div class="metric-toggle">
+        <button class="active" id="btnMetricLuot" onclick="switchTop10Metric('luot')">Số lượt truy cập</button>
+        <button id="btnMetricUser" onclick="switchTop10Metric('user')">Số người dùng (Unique)</button>
+      </div>
+    </div>
+
+    <!-- Chart Container with Fallback Support (Higher Column Canvas) -->
+    <div style="position:relative; width:100%; min-height:420px;" id="top10Container">
+      <canvas id="chartTop10" style="width:100%; height:420px;"></canvas>
+      <div id="top10Fallback" style="display:none;" class="custom-bar-list"></div>
+    </div>
+
+    <!-- Top 3 highlights below chart -->
+    <div class="top10-highlights" id="top10Pills"></div>
+  </div>
+
+  <!-- SECTION 2: DONUT / PIE CHARTS (CHART DẠNG TRÒN DỰA TRÊN BA DOCUMENT) -->
+  <div class="stitle">
+    <h3>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.5"><path d="M21.21 15.89A10 10 0 118 2.83M22 12A10 10 0 0012 2v10z"/></svg>
+      Phân Bổ Tỷ Trọng Truy Cập (Donut Charts)
+    </h3>
+    <span class="subtag">Dữ liệu phân nhóm tính năng & nền tảng ứng dụng</span>
+  </div>
+
+  <div class="grid-donuts">
+    <!-- DONUT 1: Feature Categories -->
+    <div class="card chart-card">
+      <div class="chead">
+        <h4>Tỷ trọng truy cập theo Nhóm Tính Năng</h4>
+        <span class="tag">4 Nhóm chính</span>
+      </div>
+      <div class="donut-box">
+        <div class="donut-canvas-wrap">
+          <canvas id="chartDonutCat" width="170" height="170"></canvas>
+          <div class="center-text">
+            <b class="mono" id="donutCatTotal">4,479</b>
+            <span>Lượt truy cập</span>
+          </div>
+        </div>
+        <div class="donut-legend-list" id="legendDonutCat"></div>
+      </div>
+    </div>
+
+    <!-- DONUT 2: Platform & Login Status Breakdown -->
+    <div class="card chart-card">
+      <div class="chead">
+        <h4 id="donutUserTitle">Tỷ trọng Nền tảng Thiết bị Sử dụng</h4>
+        <div class="metric-toggle">
+          <button class="active" id="btnDonutPlat" onclick="switchDonut2('platform')">Nền Tảng App</button>
+          <button id="btnDonutAuth" onclick="switchDonut2('auth')">Trạng Thái Đăng Nhập</button>
+        </div>
+      </div>
+      <div class="donut-box">
+        <div class="donut-canvas-wrap">
+          <canvas id="chartDonutUser" width="170" height="170"></canvas>
+          <div class="center-text">
+            <b class="mono" id="donutUserTotal">3,842</b>
+            <span>Lượt sử dụng</span>
+          </div>
+        </div>
+        <div class="donut-legend-list" id="legendDonutUser"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOWNLOADS & PLATFORM BREAKDOWN -->
+  <div class="stitle">
+    <h3>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.5"><path d="M12 18v-6m0 0l-3 3m3-3l3 3M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+      Tỷ Lệ Tải App & Nền Tảng Thiết Bị
+    </h3>
+  </div>
+  <div class="grid3">
+    <div class="card dl-card">
+      <div class="dl-top">
+        <div class="dl-store">
+          <div class="store-ic" style="background:linear-gradient(135deg,#0f172a,#334155);">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.365 1.43c0 1.14-.437 2.203-1.312 3.216-.976 1.145-2.126 1.809-3.373 1.708-.14-1.084.417-2.234 1.278-3.19.936-1.05 2.15-1.72 3.407-1.734zm4.203 15.94c-.596 1.375-.882 1.99-1.65 3.21-1.075 1.7-2.59 3.82-4.47 3.84-1.68.017-2.11-1.09-4.39-1.08-2.28.01-2.75 1.1-4.43 1.08-1.88-.02-3.31-1.93-4.39-3.63-3.02-4.73-3.34-10.28-1.47-13.24 1.32-2.09 3.41-3.31 5.37-3.31 2.0 0 3.26 1.1 4.92 1.1 1.61 0 2.6-1.1 4.92-1.1 1.75 0 3.6.95 4.92 2.6-4.33 2.37-3.63 8.55.66 10.53z"/></svg>
+          </div>
+          <div><div class="name">App Store (iOS)</div><div class="plat">Apple Store</div></div>
+        </div>
+      </div>
+      <div class="dl-num mono" id="dlIos">1,540</div>
+      <canvas class="spark" id="sparkIos" style="height:34px;"></canvas>
+      <div class="dl-foot">
+        <span class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg>9.8%</span>
+        <span style="font-size:10.5px;color:var(--muted);">so với kỳ trước</span>
+      </div>
+    </div>
+
+    <div class="card dl-card">
+      <div class="dl-top">
+        <div class="dl-store">
+          <div class="store-ic" style="background:linear-gradient(135deg,#16a34a,#22c55e);">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.6 2.6c-.3.3-.5.7-.5 1.2v16.4c0 .5.2.9.5 1.2l.1.1L13 12.2v-.4L3.7 2.5l-.1.1z"/><path d="M16.2 15.4l-3.2-3.2v-.4l3.2-3.2 3.7 2.1c1 .6 1 1.5 0 2.1l-3.7 2.1z" opacity=".7"/><path d="M16.2 15.4L12.9 12 3.7 21.4c.4.4 1 .4 1.7.1l10.8-6.1z"/><path d="M16.2 8.6L5.4 2.5c-.7-.4-1.3-.3-1.7.1L12.9 12l3.3-3.4z" opacity=".85"/></svg>
+          </div>
+          <div><div class="name">Google Play (Android)</div><div class="plat">Android Store</div></div>
+        </div>
+      </div>
+      <div class="dl-num mono" id="dlAndroid">2,302</div>
+      <canvas class="spark" id="sparkGg" style="height:34px;"></canvas>
+      <div class="dl-foot">
+        <span class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg>19.2%</span>
+        <span style="font-size:10.5px;color:var(--muted);">so với kỳ trước</span>
+      </div>
+    </div>
+
+    <div class="card dl-card">
+      <div class="dl-top">
+        <div class="dl-store">
+          <div class="store-ic" style="background:linear-gradient(135deg,var(--blue),var(--blue2));">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3.5 2"/></svg>
+          </div>
+          <div><div class="name">Tỷ Trọng Nền Tảng</div><div class="plat">iOS : Android</div></div>
+        </div>
+      </div>
+      <div class="dl-num mono" id="dlRatio">40% : 60%</div>
+      <div class="bar-track" style="height:10px;">
+        <div class="bar-fill" id="dlBarFill" style="width:40%;background:linear-gradient(90deg,#0f172a,#2563eb);"></div>
+      </div>
+      <div class="dl-foot">
+        <span style="font-size:10.5px;color:var(--muted);">Android chiếm ưu thế tăng trưởng lượt cài mới</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: OVERVIEW ALL 28 FEATURES CHART (+35% HEIGHT FOR COLUMNS) -->
+  <div class="stitle">
+    <h3>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.5"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      Tổng Quan 2 Cột Lượt & Người Dùng — Toàn Bộ 28 Tính Năng
+    </h3>
+  </div>
+
+  <div class="card chart-card">
+    <div class="chead" style="margin-bottom:14px;">
+      <div style="display:flex;gap:16px;">
+        <span style="font-size:12px;font-weight:700;color:var(--sub);"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#2563eb;margin-right:6px;"></i>Kỳ Chọn (Lượt truy cập)</span>
+        <span style="font-size:12px;font-weight:700;color:var(--sub);"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#94a3b8;margin-right:6px;"></i>Kỳ So Sánh (Lượt truy cập)</span>
+      </div>
+      <span class="tag">Cuộn ngang để xem đầy đủ tên 28 tính năng hiển thị nằm ngang song song</span>
+    </div>
+    <div style="overflow-x:auto; padding-bottom:12px;" id="allFeatContainer">
+      <div style="min-width:2400px; height:380px; position:relative;">
+        <canvas id="chartAllFeatures" style="width:100%; height:380px;"></canvas>
+        <div id="allFeatFallback" style="display:none; padding:10px 0;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: DETAILED COMPARISON TABLE FOR ALL FEATURES -->
+  <div class="stitle">
+    <h3>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.5"><path d="M3 10h18M3 14h18M3 18h18M3 6h18"/></svg>
+      Bảng Chi Tiết So Sánh Truy Cập Theo Tính Năng
+    </h3>
+  </div>
+
+  <div class="feat-toolbar">
+    <div class="chips">
+      <span class="chip on" data-cat="all">Tất cả (28)</span>
+      <span class="chip" data-cat="phongthuy">Phong thủy & Tâm linh</span>
+      <span class="chip" data-cat="congdong">Cộng đồng & Sự kiện</span>
+      <span class="chip" data-cat="thuongmai">Thương mại & Dịch vụ</span>
+      <span class="chip" data-cat="tienich">Tiện ích App</span>
+    </div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M21 21l-4-4"/></svg>
+      <input id="featSearch" placeholder="Tìm kiếm tính năng..." type="text">
+    </div>
+  </div>
+
+  <div class="card" style="overflow:hidden;">
+    <div style="overflow-x:auto;">
+      <table class="ftable" id="featTable">
+        <thead>
+          <tr>
+            <th>Tính năng & Nhóm</th>
+            <th style="text-align:center;">Xu hướng 7 ngày</th>
+            <th id="thLuotCur">Lượt (Kỳ Chọn)</th>
+            <th id="thUserCur">User (Kỳ Chọn)</th>
+            <th id="thLuotPrev">Lượt (Kỳ So Sánh)</th>
+            <th id="thUserPrev">User (Kỳ So Sánh)</th>
+            <th style="text-align:center;">Chênh lệch (Lượt)</th>
+          </tr>
+        </thead>
+        <tbody id="featTbody"></tbody>
+      </table>
+    </div>
+    <div class="tfoot">
+      <span id="featCount">Hiển thị 28/28 tính năng</span>
+      <span style="font-size:11px;color:var(--muted);">Dữ liệu cập nhật tự động theo chế độ so sánh đã chọn</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ==========================================================================
+   MASTER FEATURE DATASET (28 Features based on BA Document & App Modules)
+   ========================================================================== */
+const MASTER_FEATURES = [
+  { id: 1, name: 'La Kinh', cat: 'phongthuy', catName: 'Phong Thủy' },
+  { id: 2, name: 'Xem Ngày', cat: 'phongthuy', catName: 'Phong Thủy' },
+  { id: 3, name: 'Kỳ Môn', cat: 'phongthuy', catName: 'Phong Thủy' },
+  { id: 4, name: 'Thầy Mạnh AI', cat: 'phongthuy', catName: 'Phong Thủy / AI' },
+  { id: 5, name: 'Xem Phong Thủy', cat: 'phongthuy', catName: 'Phong Thủy' },
+  { id: 6, name: 'Gia Phả', cat: 'congdong', catName: 'Cộng Đồng' },
+  { id: 7, name: 'Mua Vật Phẩm Phong Thủy', cat: 'thuongmai', catName: 'Thương Mại' },
+  { id: 8, name: 'Sự Kiện Cá Nhân', cat: 'congdong', catName: 'Cộng Đồng' },
+  { id: 9, name: 'Rút Quẻ', cat: 'phongthuy', catName: 'Phong Thủy' },
+  { id: 10, name: 'Tư Vấn Phong Thủy', cat: 'thuongmai', catName: 'Thương Mại' },
+  { id: 11, name: 'Tập Tục Nhang Đèn', cat: 'phongthuy', catName: 'Phong Thủy' },
+  { id: 12, name: 'Mua Khóa Học Phong Thủy', cat: 'thuongmai', catName: 'Thương Mại' },
+  { id: 13, name: 'Mini Game', cat: 'congdong', catName: 'Cộng Đồng' },
+  { id: 14, name: 'X-Check', cat: 'tienich', catName: 'Tiện Ích' },
+  { id: 15, name: 'Chuyên Gia', cat: 'thuongmai', catName: 'Thương Mại' },
+  { id: 16, name: 'Tư Vấn', cat: 'thuongmai', catName: 'Thương Mại' },
+  { id: 17, name: 'Nhiệm Vụ Hằng Ngày', cat: 'congdong', catName: 'Cộng Đồng' },
+  { id: 18, name: 'BDS Phong Thủy', cat: 'phongthuy', catName: 'Phong Thủy' },
+  { id: 19, name: 'Giới Thiệu Bạn Bè', cat: 'congdong', catName: 'Cộng Đồng' },
+  { id: 20, name: 'Quản Lý Đặt Lịch', cat: 'thuongmai', catName: 'Thương Mại' },
+  { id: 21, name: 'Ưu Đãi Của Tôi', cat: 'thuongmai', catName: 'Thương Mại' },
+  { id: 22, name: 'Quét Mã QR', cat: 'tienich', catName: 'Tiện Ích' },
+  { id: 23, name: 'Mời Bạn Bè Tải App', cat: 'congdong', catName: 'Cộng Đồng' },
+  { id: 24, name: 'Đóng Góp Ý Kiến Về App', cat: 'tienich', catName: 'Tiện Ích' },
+  { id: 25, name: 'X-Scan', cat: 'phongthuy', catName: 'Phong Thủy' },
+  { id: 26, name: 'Văn Khấn', cat: 'phongthuy', catName: 'Phong Thủy' },
+  { id: 27, name: 'Gửi Thiệp Chúc', cat: 'congdong', catName: 'Cộng Đồng' },
+  { id: 28, name: 'LivesTream', cat: 'congdong', catName: 'Cộng Đồng' }
+];
+
+const RAW_PERIOD_DATA = {
+  today: {
+    rangeText: "Kỳ Chọn: Hôm Nay (22/07/2026)  vs  Kỳ So Sánh: Hôm Qua (21/07/2026)",
+    multCur: 1.0, multPrev: 0.91,
+    ios: 1540, android: 2302
+  },
+  week: {
+    rangeText: "Kỳ Chọn: Tuần Này (Tuần 30/2026)  vs  Kỳ So Sánh: Tuần Trước (Tuần 29/2026)",
+    multCur: 6.8, multPrev: 6.1,
+    ios: 9850, android: 14200
+  },
+  month: {
+    rangeText: "Kỳ Chọn: Tháng Này (Tháng 07/2026)  vs  Kỳ So Sánh: Tháng Trước (Tháng 06/2026)",
+    multCur: 28.5, multPrev: 24.8,
+    ios: 42100, android: 61400
+  },
+  year: {
+    rangeText: "Kỳ Chọn: Năm Này (Năm 2026 YTD)  vs  Kỳ So Sánh: Năm Trước (Năm 2025)",
+    multCur: 310.0, multPrev: 265.0,
+    ios: 450000, android: 680000
+  }
+};
+
+const BASE_VALUES = [
+  812, 745, 690, 604, 560, 498, 432, 395, 360, 241, 
+  210, 187, 256, 176, 144, 298, 389, 122, 167, 203, 
+  288, 95, 134, 58, 210, 178, 86, 241
+];
+
+function getPeriodMetrics(periodKey, customDate = null) {
+  let periodConfig = RAW_PERIOD_DATA[periodKey];
+  
+  if (periodKey === 'custom' || !periodConfig) {
+    const selDate = customDate || '2026-07-22';
+    const d = new Date(selDate);
+    const prevD = new Date(d);
+    prevD.setDate(d.getDate() - 1);
+    
+    const dStr = d.toLocaleDateString('vi-VN');
+    const pStr = prevD.toLocaleDateString('vi-VN');
+
+    const daySeed = (d.getDate() % 5) * 0.08;
+    periodConfig = {
+      rangeText: `Kỳ Chọn: Ngày ${dStr}  vs  Kỳ So Sánh: Ngày ${pStr}`,
+      multCur: 0.95 + daySeed,
+      multPrev: 0.88 + daySeed * 0.9,
+      ios: Math.round(1500 * (0.95 + daySeed)),
+      android: Math.round(2250 * (0.95 + daySeed))
+    };
+  }
+
+  const { multCur, multPrev } = periodConfig;
+
+  const featureList = MASTER_FEATURES.map((item, idx) => {
+    const base = BASE_VALUES[idx];
+    const curLuot = Math.round(base * multCur);
+    const curUser = Math.round(curLuot * 0.77);
+    const prevLuot = Math.round(base * multPrev);
+    const prevUser = Math.round(prevLuot * 0.76);
+    
+    const spark = Array.from({ length: 7 }, (_, i) => {
+      const step = (curLuot - prevLuot) / 6;
+      const noise = (Math.sin(i + idx) * 0.06 * curLuot);
+      return Math.max(10, Math.round(prevLuot + step * i + noise));
+    });
+
+    return {
+      ...item,
+      curLuot,
+      curUser,
+      prevLuot,
+      prevUser,
+      spark
+    };
+  });
+
+  const totalVisits = featureList.reduce((acc, f) => acc + f.curLuot, 0);
+  const totalVisitsPrev = featureList.reduce((acc, f) => acc + f.prevLuot, 0);
+  const totalUsers = featureList.reduce((acc, f) => acc + f.curUser, 0);
+  const totalUsersPrev = featureList.reduce((acc, f) => acc + f.prevUser, 0);
+
+  const sortedByLuot = [...featureList].sort((a, b) => b.curLuot - a.curLuot);
+  const top1Feat = sortedByLuot[0];
+
+  return {
+    periodKey,
+    rangeText: periodConfig.rangeText,
+    ios: periodConfig.ios,
+    android: periodConfig.android,
+    kpis: {
+      visits: totalVisits,
+      visitsPrev: totalVisitsPrev,
+      users: totalUsers,
+      usersPrev: totalUsersPrev,
+      topFeatName: top1Feat.name,
+      topFeatVal: top1Feat.curLuot,
+      authPct: '93.2%',
+      ratio: (totalVisits / (totalUsers || 1)).toFixed(1)
+    },
+    features: featureList,
+    top10: sortedByLuot.slice(0, 10)
+  };
+}
+
+/* ==========================================================================
+   GLOBAL STATE
+   ========================================================================== */
+let currentPeriod = 'today';
+let activeMetric = 'luot'; // 'luot' or 'user'
+let activeDonut2Mode = 'platform'; // 'platform' or 'auth'
+let currentCategoryFilter = 'all';
+let currentSearchQuery = '';
+
+let chartTop10Instance = null;
+let chartDonutCatInstance = null;
+let chartDonutUserInstance = null;
+let chartAllFeaturesInstance = null;
+
+// Safe Chart.js defaults configuration
+function initChartDefaults() {
+  if (typeof Chart !== 'undefined') {
+    Chart.defaults.font.family = "'Outfit', sans-serif";
+    Chart.defaults.color = '#64748b';
+  }
+}
+
+// 1. TOP 10 CHART & HTML FALLBACK (+30% HEIGHT)
+function renderTop10Chart(top10List, metric = 'luot') {
+  const curKey = metric === 'luot' ? 'curLuot' : 'curUser';
+  const prevKey = metric === 'luot' ? 'prevLuot' : 'prevUser';
+  const maxVal = Math.max(...top10List.map(f => Math.max(f[curKey], f[prevKey])), 1);
+
+  if (typeof Chart !== 'undefined') {
+    try {
+      const ctx = document.getElementById('chartTop10').getContext('2d');
+      const labels = top10List.map(f => f.name);
+      const curData = top10List.map(f => f[curKey]);
+      const prevData = top10List.map(f => f[prevKey]);
+
+      const curLabel = 'Kỳ Chọn (' + (metric === 'luot' ? 'Lượt' : 'User') + ')';
+      const prevLabel = 'Kỳ So Sánh (' + (metric === 'luot' ? 'Lượt' : 'User') + ')';
+
+      if (chartTop10Instance) {
+        chartTop10Instance.data.labels = labels;
+        chartTop10Instance.data.datasets[0].label = curLabel;
+        chartTop10Instance.data.datasets[0].data = curData;
+        chartTop10Instance.data.datasets[1].label = prevLabel;
+        chartTop10Instance.data.datasets[1].data = prevData;
+        chartTop10Instance.update();
+        return;
+      }
+
+      chartTop10Instance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            { label: curLabel, data: curData, backgroundColor: '#2563eb', borderRadius: 6, barPercentage: 0.7, categoryPercentage: 0.75 },
+            { label: prevLabel, data: prevData, backgroundColor: '#cbd5e1', borderRadius: 6, barPercentage: 0.7, categoryPercentage: 0.75 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: true, position: 'top', align: 'end' } },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { maxRotation: 0, minRotation: 0, font: { size: 11, weight: '700' }, color: '#0f172a' }
+            },
+            y: { grid: { color: '#eef2f7' } }
+          }
+        }
+      });
+      return;
+    } catch(e) {
+      console.warn("Chart.js render error, fallback to HTML bars", e);
+    }
+  }
+
+  // HTML Bar Chart Fallback if Chart.js is not loaded
+  const fallbackDiv = document.getElementById('top10Fallback');
+  document.getElementById('chartTop10').style.display = 'none';
+  fallbackDiv.style.display = 'flex';
+  
+  fallbackDiv.innerHTML = top10List.map(f => {
+    const cVal = f[curKey], pVal = f[prevKey];
+    const cPct = (cVal / maxVal) * 100;
+    const pPct = (pVal / maxVal) * 100;
+    return `
+      <div class="custom-bar-row">
+        <div class="custom-bar-name">${f.name}</div>
+        <div class="custom-bar-track">
+          <div class="custom-bar-single custom-bar-cur" style="width:${cPct}%;" title="Kỳ chọn: ${cVal}"></div>
+          <div class="custom-bar-single custom-bar-prev" style="width:${pPct}%;" title="Kỳ so sánh: ${pVal}"></div>
+        </div>
+        <div class="custom-bar-vals">
+          <b style="color:#2563eb;">${cVal.toLocaleString('vi-VN')}</b> / <span style="color:#94a3b8;">${pVal.toLocaleString('vi-VN')}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderTop10Pills(top10List) {
+  const container = document.getElementById('top10Pills');
+  const top3 = top10List.slice(0, 3);
+  
+  container.innerHTML = top3.map((item, idx) => {
+    const diff = item.prevLuot ? Math.round(((item.curLuot - item.prevLuot) / item.prevLuot) * 100) : 0;
+    const diffText = diff >= 0 ? `+${diff}%` : `${diff}%`;
+    return `
+      <div class="top10-pill">
+        <div class="rank">#${idx + 1}</div>
+        <div>
+          <div class="fname">${item.name}</div>
+          <div class="fstat">
+            <b class="mono" style="color:var(--ink);">${item.curLuot.toLocaleString('vi-VN')}</b> lượt 
+            <span style="color:${diff >= 0 ? 'var(--green)' : 'var(--red)'}; font-weight:700; margin-left:4px;">(${diffText})</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// 2. DONUT CHART 1: CATEGORY BREAKDOWN
+function renderDonutCategoryChart(featureList) {
+  const catTotals = { phongthuy: 0, congdong: 0, thuongmai: 0, tienich: 0 };
+  featureList.forEach(f => {
+    if (catTotals[f.cat] !== undefined) catTotals[f.cat] += f.curLuot;
+  });
+
+  const total = Object.values(catTotals).reduce((a, b) => a + b, 0);
+  document.getElementById('donutCatTotal').innerText = total.toLocaleString('vi-VN');
+
+  const catNames = ['Phong thủy & Tâm linh', 'Cộng đồng & Sự kiện', 'Thương mại & Dịch vụ', 'Tiện ích App'];
+  const colors = ['#2563eb', '#3b82f6', '#f59e0b', '#8b5cf6'];
+  const dataVals = [catTotals.phongthuy, catTotals.congdong, catTotals.thuongmai, catTotals.tienich];
+
+  if (typeof Chart !== 'undefined') {
+    try {
+      const ctx = document.getElementById('chartDonutCat').getContext('2d');
+      if (chartDonutCatInstance) {
+        chartDonutCatInstance.data.datasets[0].data = dataVals;
+        chartDonutCatInstance.update();
+      } else {
+        chartDonutCatInstance = new Chart(ctx, {
+          type: 'doughnut',
+          data: { labels: catNames, datasets: [{ data: dataVals, backgroundColor: colors, borderWidth: 0, cutout: '74%' }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+      }
+    } catch(e) { console.warn(e); }
+  }
+
+  const legendContainer = document.getElementById('legendDonutCat');
+  legendContainer.innerHTML = catNames.map((name, i) => {
+    const val = dataVals[i];
+    const pct = total ? ((val / total) * 100).toFixed(1) : '0';
+    return `
+      <div class="legend-item">
+        <div class="left"><span class="dot" style="background:${colors[i]};"></span><span>${name}</span></div>
+        <div class="right"><span class="val mono">${val.toLocaleString('vi-VN')}</span><span class="pct mono">${pct}%</span></div>
+      </div>
+    `;
+  }).join('');
+}
+
+// 3. DONUT CHART 2: PLATFORM OR AUTH STATUS BREAKDOWN
+function renderDonutUserChart(periodData, mode = 'platform') {
+  const totalUsers = periodData.kpis.users;
+  let labels = [], dataVals = [], colors = [], centerTotalText = '';
+
+  if (mode === 'platform') {
+    document.getElementById('donutUserTitle').innerText = 'Tỷ Trọng Nền Tảng Thiết Bị Sử Dụng';
+    const ios = periodData.ios;
+    const android = periodData.android;
+    const web = Math.round((ios + android) * 0.12);
+    
+    labels = ['Android (Google Play)', 'iOS (Apple Store)', 'Web App / Mobile Web'];
+    dataVals = [android, ios, web];
+    colors = ['#16a34a', '#0f172a', '#3b82f6'];
+    centerTotalText = (ios + android + web).toLocaleString('vi-VN');
+  } else {
+    document.getElementById('donutUserTitle').innerText = 'Tỷ Trọng Trạng Thái Đăng Nhập';
+    const loggedIn = Math.round(totalUsers * 0.932);
+    const guest = totalUsers - loggedIn;
+    
+    labels = ['Đã đăng nhập tài khoản', 'Chưa đăng nhập / Khách'];
+    dataVals = [loggedIn, guest];
+    colors = ['#2563eb', '#f43f5e'];
+    centerTotalText = totalUsers.toLocaleString('vi-VN');
+  }
+
+  document.getElementById('donutUserTotal').innerText = centerTotalText;
+  const total = dataVals.reduce((a, b) => a + b, 0);
+
+  if (typeof Chart !== 'undefined') {
+    try {
+      const ctx = document.getElementById('chartDonutUser').getContext('2d');
+      if (chartDonutUserInstance) {
+        chartDonutUserInstance.data.labels = labels;
+        chartDonutUserInstance.data.datasets[0].data = dataVals;
+        chartDonutUserInstance.data.datasets[0].backgroundColor = colors;
+        chartDonutUserInstance.update();
+      } else {
+        chartDonutUserInstance = new Chart(ctx, {
+          type: 'doughnut',
+          data: { labels: labels, datasets: [{ data: dataVals, backgroundColor: colors, borderWidth: 0, cutout: '74%' }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+      }
+    } catch(e) { console.warn(e); }
+  }
+
+  const legendContainer = document.getElementById('legendDonutUser');
+  legendContainer.innerHTML = labels.map((name, i) => {
+    const val = dataVals[i];
+    const pct = total ? ((val / total) * 100).toFixed(1) : '0';
+    return `
+      <div class="legend-item">
+        <div class="left"><span class="dot" style="background:${colors[i]};"></span><span>${name}</span></div>
+        <div class="right"><span class="val mono">${val.toLocaleString('vi-VN')}</span><span class="pct mono">${pct}%</span></div>
+      </div>
+    `;
+  }).join('');
+}
+
+// 4. OVERVIEW CHART FOR ALL 28 FEATURES (TĂNG 35% CHIỀU CAO CỘT NỔI BẬT)
+function renderAllFeaturesChart(featureList) {
+  const labels = featureList.map(f => f.name);
+  const curData = featureList.map(f => f.curLuot);
+  const prevData = featureList.map(f => f.prevLuot);
+
+  if (typeof Chart !== 'undefined') {
+    try {
+      const ctx = document.getElementById('chartAllFeatures').getContext('2d');
+      if (chartAllFeaturesInstance) {
+        chartAllFeaturesInstance.data.labels = labels;
+        chartAllFeaturesInstance.data.datasets[0].data = curData;
+        chartAllFeaturesInstance.data.datasets[1].data = prevData;
+        chartAllFeaturesInstance.update();
+        return;
+      }
+
+      chartAllFeaturesInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            { label: 'Kỳ Chọn (Lượt)', data: curData, backgroundColor: '#2563eb', borderRadius: 6, barPercentage: 0.75, categoryPercentage: 0.8 },
+            { label: 'Kỳ So Sánh (Lượt)', data: prevData, backgroundColor: '#cbd5e1', borderRadius: 6, barPercentage: 0.75, categoryPercentage: 0.8 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: function(context) {
+                  return `${context.dataset.label}: ${context.raw.toLocaleString('vi-VN')} lượt`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                maxRotation: 0,
+                minRotation: 0,
+                autoSkip: false,
+                font: { size: 11, weight: '700' },
+                color: '#0f172a',
+                padding: 10
+              }
+            },
+            y: { grid: { color: '#eef2f7' } }
+          }
+        }
+      });
+      return;
+    } catch(e) { console.warn(e); }
+  }
+
+  // HTML Fallback for All Features (+35% height)
+  const fallback = document.getElementById('allFeatFallback');
+  document.getElementById('chartAllFeatures').style.display = 'none';
+  fallback.style.display = 'block';
+  const maxVal = Math.max(...curData, ...prevData, 1);
+  fallback.innerHTML = `<div style="display:flex; gap:18px; height:340px; align-items:flex-end; padding-bottom:38px;">
+    ${featureList.map(f => {
+      const cH = (f.curLuot / maxVal) * 230;
+      const pH = (f.prevLuot / maxVal) * 230;
+      return `<div style="flex:1; min-width:65px; display:flex; flex-direction:column; align-items:center; gap:6px;">
+        <div style="display:flex; align-items:flex-end; gap:3px; height:230px;" title="${f.name} — Kỳ chọn: ${f.curLuot.toLocaleString('vi-VN')} | Kỳ so sánh: ${f.prevLuot.toLocaleString('vi-VN')}">
+          <div style="width:16px; height:${cH}px; background:linear-gradient(180deg, #3b82f6, #2563eb); border-radius:4px 4px 0 0;"></div>
+          <div style="width:16px; height:${pH}px; background:#cbd5e1; border-radius:4px 4px 0 0;"></div>
+        </div>
+        <span style="font-size:11px; font-weight:700; color:#0f172a; text-align:center; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; max-width:68px;">${f.name}</span>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+// Sparklines helper
+function createSparkline(canvasId, data, color) {
+  if (typeof Chart !== 'undefined') {
+    try {
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      return new Chart(ctx, {
+        type: 'line',
+        data: { labels: data.map((_, i) => i), datasets: [{ data: data, borderColor: color, borderWidth: 2, pointRadius: 0, tension: 0.4 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } }
+      });
+    } catch(e) {}
+  }
+}
+
+// Tiny SVG Sparkline string for table rows
+function generateTinySvgSparkline(data, w = 90, h = 24) {
+  const max = Math.max(...data), min = Math.min(...data);
+  const pts = data.map((v, i) => {
+    const x = (i / (data.length - 1)) * w;
+    const y = h - ((v - min) / ((max - min) || 1)) * h;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  const isUp = data[data.length - 1] >= data[0];
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="${isUp ? '#16a34a' : '#ef4444'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+// 5. RENDER FEATURE DATA TABLE
+function renderFeatureTable(featureList) {
+  const tbody = document.getElementById('featTbody');
+  if (!tbody) return;
+
+  let filtered = featureList.filter(f => {
+    const matchCat = currentCategoryFilter === 'all' || f.cat === currentCategoryFilter;
+    const matchSearch = f.name.toLowerCase().includes(currentSearchQuery.toLowerCase()) || 
+                        f.catName.toLowerCase().includes(currentSearchQuery.toLowerCase());
+    return matchCat && matchSearch;
+  });
+
+  tbody.innerHTML = filtered.map(f => {
+    const diff = f.prevLuot ? Math.round(((f.curLuot - f.prevLuot) / f.prevLuot) * 100) : 0;
+    const dir = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
+    const arrow = dir === 'up' ? '↑' : dir === 'down' ? '↓' : '→';
+
+    return `
+      <tr>
+        <td>
+          <div class="frow-name">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></span>
+            <div>
+              <span class="lab">${f.name}</span>
+              <span class="cat-tag cat-${f.cat}">${f.catName}</span>
+            </div>
+          </div>
+        </td>
+        <td class="spark-cell" style="text-align:center;">${generateTinySvgSparkline(f.spark)}</td>
+        <td><span class="num-strong mono">${f.curLuot.toLocaleString('vi-VN')}</span></td>
+        <td><span class="mono">${f.curUser.toLocaleString('vi-VN')}</span></td>
+        <td><span class="num-comp mono">${f.prevLuot.toLocaleString('vi-VN')}</span></td>
+        <td><span class="num-comp mono">${f.prevUser.toLocaleString('vi-VN')}</span></td>
+        <td style="text-align:center;">
+          <span class="trend ${dir}">${arrow} ${Math.abs(diff)}%</span>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  const featCountEl = document.getElementById('featCount');
+  if (featCountEl) {
+    featCountEl.innerText = `Hiển thị ${filtered.length}/${featureList.length} tính năng`;
+  }
+}
+
+/* ==========================================================================
+   MAIN CONTROLLER: UPDATE DASHBOARD FOR SELECTED PERIOD
+   ========================================================================== */
+function updateDashboard(periodKey, customDateStr = null) {
+  currentPeriod = periodKey;
+  
+  const data = getPeriodMetrics(periodKey, customDateStr);
+
+  const rangeEl = document.getElementById('periodText');
+  if (rangeEl) rangeEl.innerText = data.rangeText;
+
+  // Update KPI Cards
+  const setTxt = (id, txt) => { const el = document.getElementById(id); if(el) el.innerText = txt; };
+  
+  setTxt('kpiVisits', data.kpis.visits.toLocaleString('vi-VN'));
+  setTxt('kpiVisitsPrev', `Kỳ so sánh: ${data.kpis.visitsPrev.toLocaleString('vi-VN')} lượt`);
+  
+  const vDiff = Math.round(((data.kpis.visits - data.kpis.visitsPrev) / data.kpis.visitsPrev) * 100);
+  const visitsDeltaEl = document.getElementById('kpiVisitsDelta');
+  if (visitsDeltaEl) {
+    visitsDeltaEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg>${Math.abs(vDiff)}%`;
+    visitsDeltaEl.className = `delta ${vDiff >= 0 ? 'up' : 'down'}`;
+  }
+
+  setTxt('kpiUsers', data.kpis.users.toLocaleString('vi-VN'));
+  setTxt('kpiUsersPrev', `Kỳ so sánh: ${data.kpis.usersPrev.toLocaleString('vi-VN')} user`);
+  
+  const uDiff = Math.round(((data.kpis.users - data.kpis.usersPrev) / data.kpis.usersPrev) * 100);
+  const usersDeltaEl = document.getElementById('kpiUsersDelta');
+  if (usersDeltaEl) {
+    usersDeltaEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg>${Math.abs(uDiff)}%`;
+    usersDeltaEl.className = `delta ${uDiff >= 0 ? 'up' : 'down'}`;
+  }
+
+  setTxt('kpiTopFeat', data.kpis.topFeatName);
+  setTxt('kpiTopVal', `${data.kpis.topFeatVal.toLocaleString('vi-VN')} lượt`);
+  setTxt('kpiAuth', data.kpis.authPct);
+  setTxt('kpiRatio', data.kpis.ratio);
+
+  // Downloads numbers
+  setTxt('dlIos', data.ios.toLocaleString('vi-VN'));
+  setTxt('dlAndroid', data.android.toLocaleString('vi-VN'));
+  const iosPct = Math.round((data.ios / (data.ios + data.android)) * 100);
+  setTxt('dlRatio', `${iosPct}% : ${100 - iosPct}%`);
+  
+  const barFillEl = document.getElementById('dlBarFill');
+  if (barFillEl) barFillEl.style.width = `${iosPct}%`;
+
+  // Render Table & Pills
+  renderFeatureTable(data.features);
+  renderTop10Pills(data.top10);
+
+  // Render Charts
+  initChartDefaults();
+  renderTop10Chart(data.top10, activeMetric);
+  renderDonutCategoryChart(data.features);
+  renderDonutUserChart(data, activeDonut2Mode);
+  renderAllFeaturesChart(data.features);
+}
+
+// Metric toggle in Top 10 chart
+function switchTop10Metric(metric) {
+  activeMetric = metric;
+  document.getElementById('btnMetricLuot').classList.toggle('active', metric === 'luot');
+  document.getElementById('btnMetricUser').classList.toggle('active', metric === 'user');
+  
+  const customDateStr = document.getElementById('customDatePicker').value;
+  const data = getPeriodMetrics(currentPeriod, customDateStr);
+  renderTop10Chart(data.top10, activeMetric);
+}
+
+// Donut 2 toggle
+function switchDonut2(mode) {
+  activeDonut2Mode = mode;
+  document.getElementById('btnDonutPlat').classList.toggle('active', mode === 'platform');
+  document.getElementById('btnDonutAuth').classList.toggle('active', mode === 'auth');
+
+  const customDateStr = document.getElementById('customDatePicker').value;
+  const data = getPeriodMetrics(currentPeriod, customDateStr);
+  renderDonutUserChart(data, activeDonut2Mode);
+}
+
+/* ==========================================================================
+   INITIALIZATION ROUTINE
+   ========================================================================== */
+function initPage() {
+  initChartDefaults();
+
+  createSparkline('sparkIos', [40, 55, 48, 60, 72, 65, 80, 90, 85, 100], '#0f172a');
+  createSparkline('sparkGg', [60, 58, 70, 82, 78, 95, 110, 105, 120, 140], '#16a34a');
+
+  const periodBtns = document.querySelectorAll('.seg-btn');
+  const customDateBox = document.getElementById('customDateBox');
+  const customDatePicker = document.getElementById('customDatePicker');
+
+  periodBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      periodBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const period = btn.getAttribute('data-period');
+      if (period === 'custom') {
+        customDateBox.classList.add('show');
+        updateDashboard('custom', customDatePicker.value);
+      } else {
+        customDateBox.classList.remove('show');
+        updateDashboard(period);
+      }
+    });
+  });
+
+  if (customDatePicker) {
+    customDatePicker.addEventListener('change', (e) => {
+      if (currentPeriod === 'custom') {
+        updateDashboard('custom', e.target.value);
+      }
+    });
+  }
+
+  const searchInput = document.getElementById('featSearch');
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      currentSearchQuery = e.target.value.trim();
+      const data = getPeriodMetrics(currentPeriod, customDatePicker ? customDatePicker.value : null);
+      renderFeatureTable(data.features);
+    });
+  }
+
+  const chips = document.querySelectorAll('.chip');
+  chips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      chips.forEach(c => c.classList.remove('on'));
+      chip.classList.add('on');
+      currentCategoryFilter = chip.getAttribute('data-cat');
+      
+      const data = getPeriodMetrics(currentPeriod, customDatePicker ? customDatePicker.value : null);
+      renderFeatureTable(data.features);
+    });
+  });
+
+  // Render initial dashboard data immediately
+  updateDashboard('today');
+}
+
+// Run initPage immediately or on DOMContentLoaded
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initPage);
+} else {
+  initPage();
+}
+</script>
+</body>
+</html>
